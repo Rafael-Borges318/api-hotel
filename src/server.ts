@@ -1,20 +1,34 @@
-import express from "express";
+import { criarApp } from "./app.js";
+import { AtualizarHospede } from "./application/use-cases/AtualizarHospede.js";
+import { BuscarHospede } from "./application/use-cases/BuscarHospede.js";
 import { CriarHospede } from "./application/use-cases/CriarHospede.js";
-import { HospedeRepositoryEmMemoria } from "./infra/database/HospedeRepositoryEmMemoria.js";
+import { ListarHospedes } from "./application/use-cases/ListarHospedes.js";
+import { RemoverHospede } from "./application/use-cases/RemoverHospede.js";
+import { lerEnv } from "./config/env.js";
+import type { HospedeRepository } from "./domain/repositories/HospedeRepository.js";
 import { HospedeController } from "./http/controllers/HospedeController.js";
-import { criarHospedeRoutes } from "./http/routes/hospedeRoutes.js";
+import { HospedeRepositoryEmMemoria } from "./infra/database/HospedeRepositoryEmMemoria.js";
 
-const app = express();
-app.use(express.json());
+const env = lerEnv();
 
-app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
+async function criarRepositorio(): Promise<HospedeRepository> {
+  if (env.repositorio === "prisma") {
+    const { obterPrisma } = await import("./infra/database/prisma.js");
+    const { HospedeRepositoryPrisma } = await import("./infra/database/HospedeRepositoryPrisma.js");
+    return new HospedeRepositoryPrisma(obterPrisma(env.databaseUrl));
+  }
+  return new HospedeRepositoryEmMemoria();
+}
+
+const repositorio = await criarRepositorio();
+const hospedeController = new HospedeController({
+  criarHospede: new CriarHospede(repositorio),
+  listarHospedes: new ListarHospedes(repositorio),
+  buscarHospede: new BuscarHospede(repositorio),
+  atualizarHospede: new AtualizarHospede(repositorio),
+  removerHospede: new RemoverHospede(repositorio),
 });
 
-const repositorio = new HospedeRepositoryEmMemoria();
-const controller = new HospedeController(new CriarHospede(repositorio));
-app.use(criarHospedeRoutes(controller));
-
-app.listen(3333, () => {
-  console.log("API rodando em http://localhost:3333");
+criarApp({ hospedeController }).listen(env.port, () => {
+  console.log(`API rodando em http://localhost:${env.port} (repositório: ${env.repositorio})`);
 });

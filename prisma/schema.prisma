@@ -1,0 +1,18 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Hospede {
+  id       String   @id
+  nome     String
+  cpf      String   @unique
+  idade    Int
+  criadoEm DateTime @default(now())
+
+  @@map("hospedes")
+}

@@ -1,5 +1,4 @@
-import type { Hash } from "node:crypto";
-import { Hospede } from "../entities/Hospede.js";
+import type { Hospede } from "../entities/Hospede.js";
 
 export interface HospedeRepository {
   salvar(hospede: Hospede): Promise<void>;
