@@ -1,8 +1,6 @@
 import express from "express";
 import { Hospede } from "./domain/entities/Hospede.js";
 
-console.log(Hospede.criar({ nome: "Maria Silva", cpf: "529.982.247-26", idade: 30 }));
-
 const app = express();
 app.use(express.json());
 
